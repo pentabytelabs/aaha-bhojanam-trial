@@ -1,0 +1,48 @@
+{
+  "summary": "Iteration 2 (production mode: customer ordering OFF, manual waiter payments). Backend: wrote new /app/backend/tests/test_manual_payments.py (14 tests) and fixed the old customer-OTP tests so they skip; the full suite gives 37 passed, 4 skipped. Frontend (Playwright, desktop + 390px mobile): the customer QR page is browse-only (banner shows, no ADD buttons, no cart). Manager Settings blocks turning ON QR ordering and rejects the UPI ID 'abc'; 'aahabhojanam@okaxis' saves. The Integrations card is correct. Waiter: tapping a FREE table opens the New guest dialog, the Add items dialog then opens by itself, and the order goes to the kitchen. 'Remove empty session' works. Kitchen shows the 'New order received' toast, the sound toggle works, and Accept -> Start all -> Mark ready works. Serve -> Generate bill -> Show bill & UPI QR shows the item lines, totals and the QR (or the upi-qr-missing message when no UPI ID is set). Cash (change/short) and card work in the UI. The manager dashboard splits revenue by method (UPI/CASH/CARD). Bills & payments shows provider in_person with the reference. RBAC (kitchen gets 403 on /manage and the UI redirects) and tenant isolation (404) are OK. FOUND AND FIXED 1 CRITICAL bug: recording a UPI payment in the UI always failed with 400 'Enter the UPI transaction ID (UTR)'. Found 1 HIGH backend bug: ghost kitchen tickets (details below).",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/staff/sessions/{sid}/bill + services.mark_bill_paid / force_close", "issue": "A bill can be generated while orders are still PLACED/ACCEPTED/PREPARING/READY (billable_lines includes any order that is not cancelled). After payment (or an exceptional close) the session becomes CLOSED, but those orders stay active. They then show as ghost tickets on the Kitchen board and are counted in the dashboard 'orders in kitchen' figure. Seen in this DB: #13, #20, #24, #25 (PLACED) and #5, #21 (READY), all from CLOSED sessions on T1/T4/T5. Reproduced: order PLACED -> bill generated -> paid -> order still PLACED in /api/kitchen/orders.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "seed.py seed()", "issue": "If the existing admin's password does not match ADMIN_PASSWORD in .env, seed overwrites the admin password on every startup. In production this undoes any password change the owner makes (playbook rule: never change an existing admin's password)."},
+      {"endpoint": "server.py CORS", "issue": "CORS_ORIGINS='*' with APP_ENV=production. allow_credentials=False is consistent with Bearer auth, but explicit origins are recommended for production. Auth uses a JWT in localStorage, not httpOnly cookies, so it is exposed to XSS."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "PaymentDialog (UPI)", "issue": "FIXED by testing agent: submit sent reference only when method === 'card', so UPI always got a 400. Changed to method !== 'cash'. Verified MYS-00027 is PAID with UTR412988123301, the receipt PDF shows 'UPI' and the reference, and Bills shows 'in_person · UTR…'.", "selector": "[data-testid=payment-confirm-button]", "priority": "CRITICAL (fixed)"},
+      {"component": "Waiter SessionPanel receipt", "issue": "The waiter cannot download the receipt after recording a payment. Payment closes the session at the same moment, so the panel is replaced by 'Session closed' and waiter-download-receipt-button can never be reached. Only the manager Bills page has the PDF. Suggest: show the receipt download (and Paid state) in the closed-session note, or in the success toast or dialog.", "selector": "[data-testid=waiter-download-receipt-button]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Generate bill", "issue": "The 'Generate bill' button is enabled as soon as any order exists, even if it is not served yet. Combined with the backend issue above, this creates ghost kitchen tickets.", "affected_selectors": ["[data-testid=session-generate-bill-button]"]}
+    ],
+    "design_issues": [
+      {"screen": "Manager Settings > Integrations", "issues": ["Labels show raw keys (CUSTOMER_QR_ORDERING, PAYMENTS…) instead of friendly names"]},
+      {"screen": "Kitchen", "issues": ["Muting the sound (kitchen-sound-toggle) also turns off the 'New order received' toast; only the chime should stop"]},
+      {"screen": "Waiter header", "issues": ["waiter-perf-summary (Today ₹ · bills · open) refreshes only every 30s, so it looks stale right after a payment"]},
+      {"screen": "Manager Dashboard", "issues": ["Still uses the browser's native date inputs instead of the shadcn Calendar (carried over from iteration 1)"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_manual_payments.py", "/app/backend/tests/test_api_e2e.py", "/app/backend/tests/test_flows_e2e.py", "/app/backend/tests/test_billing.py", "/app/test_reports/pytest/iteration_2.xml"],
+  "action_items": [
+    "HIGH: Prevent ghost kitchen orders. Either block generate_bill until every non-cancelled order is SERVED (return 409 with a clear message and disable the button in the UI), or have mark_bill_paid/force_close mark the remaining active orders SERVED/closed. Also clean up the existing ghost orders #5, #13, #20, #21, #24, #25. #17 belongs to a session that is still open on T5.",
+    "MEDIUM: Let the waiter download or share the receipt PDF after recording a payment (the session closes at the same moment, so the receipt button is never shown).",
+    "Seed: do not overwrite an existing admin's password from .env on startup.",
+    "Production: set explicit CORS_ORIGINS. Use friendly labels in the Integrations card. Keep the kitchen toast when the sound is muted."
+  ],
+  "critical_code_review_comments": [
+    "PaymentDialog.jsx: UPI reference was dropped by the condition method === 'card'. Fixed.",
+    "services.generate_bill: billable_lines does not look at order status. Billing an unserved order leaves the kitchen queue inconsistent.",
+    "kitchen_orders: no filter on whether the session is open, so orders from closed sessions stay in the queue forever.",
+    "routes_staff.py is 511 lines, getting close to the 700-line split threshold."
+  ],
+  "updated_files": ["/app/frontend/src/pages/waiter/PaymentDialog.jsx (one-line UPI reference fix)", "/app/backend/tests/test_manual_payments.py (new)", "/app/backend/tests/test_flows_e2e.py (module skipped in production mode, removed hardcoded URL default)", "/app/backend/tests/test_api_e2e.py (customer_session fixture skips on 409)"],
+  "success_rate": {"backend": "100% of the new tests pass (37 passed, 4 skipped); 1 HIGH logic bug found by investigating DB state", "frontend": "~92%: all requested flows pass after the UPI fix; receipt download from the waiter page cannot be reached"},
+  "test_credentials": "From /app/memory/test_credentials.md; all logins worked. Note: that file still describes the dev OTP and the UPI sandbox, which are now disabled. Update it.",
+  "seed_data_creation": "Created test records in tenant 1: 11 sessions labelled TEST_* (all closed or cancelled, none open), 8 PAID bills (MYS-00022..30 range, including MYS-00027 UPI, MYS-00028 cash, MYS-00029 card, MYS-00030), and their orders and payments. These raise today's dashboard revenue (~₹2.1k). Not deleted, so revenue reports stay consistent; remove them by session label TEST_* created on 2026-12-01 if you want a clean state. Restaurant upi_vpa was restored to its original '' (empty) and ordering_enabled stays false. My own ghost order #34 (TEST_UI_NoUpi) was set to SERVED directly in the DB.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "APP_ENV=production, SMS_PROVIDER=none, PAYMENT_PROVIDER=none, so customer OTP returns 409 (ordering_enabled false) and the old sandbox flow tests are skipped. Use test_manual_payments.py for regression; run with -n 0 because the tests share tables. Its autouse fixture restores settings. The waiter flow helper run_flow opens a session on the first free table. Kitchen PLACED->READY directly returns 409 (must go through ACCEPTED/PREPARING). Item 'Bisi Bele Bath' opens item-config-dialog (it has add-ons); click item-config-add-button. Logging in as a second role in the same browser context is redirected because of the token in localStorage; use a new context or clear localStorage.",
+  "rca of the issue": "UPI bug: PaymentDialog.submit used `reference: method === 'card' ? reference : null`, so UPI payloads had reference=null and the backend StaffPayIn check returned 400. Ghost tickets: generate_bill bills every non-cancelled order whatever its status; mark_bill_paid and force_close close the session but never move PLACED/ACCEPTED/PREPARING/READY orders to a final state; kitchen_orders queries only order status. Repro: open session -> place order -> generate bill (no serve) -> record payment -> GET /api/kitchen/orders still lists the order."
+}

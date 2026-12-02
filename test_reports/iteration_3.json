@@ -1,0 +1,39 @@
+{
+  "summary": "Iteration 3 retest of the production pass. Backend: new test_iteration3_fixes.py (8 tests) plus updated test_manual_payments.py (11 tests); all 19 passed (run with -n 0). One run had a transient connect timeout to the ingress, and a rerun passed. Verified FIX 1: generating a bill returns 409 'Order(s) #N not served yet' for PLACED, ACCEPTED, PREPARING and READY orders. Billing works after the order is served, and cancelled orders do not block it. Exceptional close (manager only; the waiter gets 403) cancels active orders, and they leave /api/kitchen/orders. FIX 2: after payment the session is CLOSED, the bill is PAID and the PDF downloads. FIX 3: recording a UPI payment from the UI with a UTR works, and the waiter header performance summary updates right after payment. The kitchen 'New order received' toast shows while muted. The Integrations card shows the friendly labels. The Sessions page shows the orders count. Kitchen availability OFF flags open orders (ticket shows UNAVAILABLE, waiter gets an 'Item unavailable' request, Mark ready returns 409). The waiter can remove the flagged line, which resolves the request. The full UI flows (cash with change, UPI) passed, and RBAC redirects and tenant isolation pass. One bug: the dashboard error for a range over 3 months never appears in the UI.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "CORS", "issue": "A preflight from Origin https://evil.com gets access-control-allow-origin: *. CORS_ORIGINS in .env is either '*' or overridden by the ingress. Risk is low because auth uses Bearer tokens and allow_credentials=False, but explicit origins are recommended for production."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Dashboard.jsx + hooks/usePoll.js", "issue": "When a manager changes the dates to a range over 3 months (e.g. 2026-01-01 to 2026-12-01), the API correctly returns 400, but dashboard-error is never shown. The page keeps showing today's KPIs under the new date range, which is misleading. RCA: usePoll keeps the previous data on error and on key change, and Dashboard renders the error only when `q.error && !d`. Because the page always loads today first, d is never null, so the error path cannot be reached from the UI.", "selector": "[data-testid='dashboard-error']", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Waiter running bill / bill breakdown", "issues": ["A negative round-off shows as '₹-0.26'. It should read '-₹0.26' or '−₹0.26'."]},
+      {"screen": "Manage dashboard", "issues": ["Uses the browser's native date picker (input type=date) rather than the shadcn Calendar/Popover."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iteration3_fixes.py", "/app/backend/tests/test_manual_payments.py", "/app/test_reports/pytest/iteration3.xml"],
+  "action_items": [
+    "MEDIUM: Dashboard: render dashboard-error whenever q.error is set, and hide or grey out stale KPIs. Alternatively, reset data to null in usePoll when the key changes (or setData(null) on error for the dashboard).",
+    "LOW: Format a negative round-off as -₹0.26.",
+    "LOW: Set explicit CORS_ORIGINS for production (the ingress currently answers '*').",
+    "Optional: replace the native date inputs on the dashboard with the shadcn Calendar."
+  ],
+  "critical_code_review_comments": [
+    "Dashboard.jsx:35: `q.error && !d` hides errors whenever earlier data exists. This is the bug described above.",
+    "The running bill includes the price of a line flagged unavailable until the waiter removes it. That is acceptable because billing is blocked while a flag exists, but the guest-facing total may briefly be too high.",
+    "The waiter perf summary polls every 30s but also reloads through onChanged, which is correct.",
+    "SessionPanel and the generate_bill guard agree: unserved means any status other than SERVED or CANCELLED."
+  ],
+  "updated_files": ["/app/backend/tests/test_manual_payments.py (integrations keys updated to the friendly labels)", "/app/backend/tests/test_iteration3_fixes.py (new)"],
+  "success_rate": {"backend": "100% (19/19; 1 transient network timeout passed on rerun)", "frontend": "92% (every requested flow passes except the dashboard error message)"},
+  "seed_data_creation": "Sessions created, all now closed: TEST_fix1, TEST_fix1cancel, TEST_forceclose, TEST_avail (x2, force-closed), TEST_upi, TEST_cash, TEST_idem, TEST_card (force-closed with an UNPAID bill after a partial rerun), TEST_empty and TEST_nonempty (cancelled empty), TEST_ui_cash (MYS-00007, cash), TEST_ui_upi (MYS-00008, UPI with UTR TESTUTR77001). Bills MYS-00001..00008 belong to tests. Orders #1..#14 were created. Item availability was toggled for Curd Rice and one other simple item and restored to available. Restaurant settings were restored (upi_vpa '' and ordering off). All tables are free and the kitchen queue is empty.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run the backend tests with `pytest tests/test_iteration3_fixes.py tests/test_manual_payments.py -n 0`, because they share tables. The tests in test_manual_payments.py that depend on the UPI VPA need test_settings_guards to run first in the same module. test_sessions_orders_count in test_iteration3_fixes.py needs the earlier tests in that module. Billing now requires every order to be SERVED: go kitchen ACCEPTED, then READY, then waiter /serve. UI testids: waiter-table-card-t1, walkin-*, order-entry-item-<slug>, session-generate-bill-button, session-unserved-note, order-serve-button-<no>, payment-method-<m>, payment-reference-input, payment-tendered-input, waiter-download-receipt-button, kitchen-availability-switch-<slug>, void-line-<line_id>, session-request-item_unavailable. The restaurant UPI ID is empty, so the guest bill dialog shows upi-qr-missing.",
+  "rca of the issue": "Dashboard error not shown: usePoll(fetcher, ms, key) keeps `data` when the key changes and on error. Dashboard.jsx renders `{q.error && !d && <p data-testid='dashboard-error'>}` and renders KPIs whenever d exists. Repro: log in as manager, open /manage, set From to 2026-01-01. The network shows 400 'Choose a date range of up to 3 months', but no error appears and the old KPIs remain. Fix: show the error whenever q.error is set (and suppress d), or clear data in usePoll when the key changes."
+}

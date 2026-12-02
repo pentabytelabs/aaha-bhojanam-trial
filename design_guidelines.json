@@ -1,0 +1,127 @@
+{
+  "project_name": "AahaBhojanam",
+  "app_type": "hybrid_fullstack_saas_app",
+  "design_context": {
+    "archetype": "ORGANIC_EARTHY_AND_TACTILE_PERFORMANCE",
+    "theme_mood": "Warm South Indian Bhojanam hospitality meets high-efficiency restaurant operations SaaS. Deep brass/turmeric gold, fresh banana leaf green, terracotta accents, and dark charcoal/sand structural surfaces.",
+    "locale": "Mysuru & Bengaluru, Karnataka, India",
+    "currency": "INR (₹)"
+  },
+  "typography": {
+    "font_family_headings": "Outfit, Plus Jakarta Sans, sans-serif",
+    "font_family_body": "Inter, system-ui, sans-serif",
+    "font_family_mono": "IBM Plex Mono, monospace",
+    "hierarchy": {
+      "h1": "text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight",
+      "h2": "text-2xl sm:text-3xl font-bold tracking-tight",
+      "h3": "text-xl sm:text-2xl font-semibold",
+      "h4": "text-lg font-semibold",
+      "body_large": "text-base font-medium leading-relaxed",
+      "body_regular": "text-sm leading-normal",
+      "label_overline": "text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400"
+    }
+  },
+  "colors": {
+    "brand_primary": {
+      "hex": "#D97706",
+      "tail_class": "bg-amber-600 hover:bg-amber-700 text-white",
+      "description": "Turmeric Gold - warmth and culinary energy"
+    },
+    "brand_secondary": {
+      "hex": "#15803D",
+      "tail_class": "bg-emerald-700 text-white",
+      "description": "Banana Leaf Green - fresh South Indian traditional dining"
+    },
+    "accent_terracotta": {
+      "hex": "#C2410C",
+      "tail_class": "bg-orange-700 text-white",
+      "description": "Clay Chutney Terracotta - callouts, alerts, special tags"
+    },
+    "veg_badge": {
+      "bg": "bg-emerald-50 dark:bg-emerald-950/50",
+      "border": "border-emerald-600",
+      "dot": "bg-emerald-600",
+      "text": "text-emerald-700 dark:text-emerald-400"
+    },
+    "non_veg_badge": {
+      "bg": "bg-rose-50 dark:bg-rose-950/50",
+      "border": "border-rose-600",
+      "dot": "bg-rose-600",
+      "text": "text-rose-700 dark:text-rose-400"
+    },
+    "surfaces": {
+      "light": {
+        "background": "bg-amber-50/40",
+        "card": "bg-white border-amber-900/10 shadow-sm",
+        "header": "bg-white/90 backdrop-blur-md border-b border-amber-900/10",
+        "sidebar": "bg-stone-900 text-stone-100"
+      },
+      "dark": {
+        "background": "bg-stone-950",
+        "card": "bg-stone-900/90 border-stone-800 shadow-md",
+        "header": "bg-stone-900/90 backdrop-blur-md border-b border-stone-800",
+        "sidebar": "bg-stone-950 text-stone-100 border-r border-stone-800"
+      }
+    }
+  },
+  "grids_and_layouts": {
+    "customer_mobile": {
+      "max_width": "max-w-md mx-auto",
+      "padding": "px-4 py-3 pb-24",
+      "description": "Mobile view optimized for table QR self-ordering with floating sticky cart & running bill pill."
+    },
+    "waiter_workspace": {
+      "table_grid": "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4",
+      "padding": "p-4 sm:p-6"
+    },
+    "kitchen_board": {
+      "kanban_columns": "grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6",
+      "status_sections": ["NEW_RECEIVED", "PREPARING", "READY_TO_SERVE"]
+    },
+    "manager_dashboard": {
+      "kpi_grid": "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6",
+      "main_split": "grid grid-cols-1 lg:grid-cols-3 gap-6"
+    }
+  },
+  "image_urls": {
+    "dosa_special": {
+      "url": "https://images.unsplash.com/photo-1743615467363-250466982515?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzV8MHwxfHNlYXJjaHwyfHxzb3V0aCUyMGluZGlhbiUyMGRvc2ElMjBmaWx0ZXIlMjBjb2ZmZWUlMjB0aGFsaXxlbnwwfHx8fDE3OTE4ODUwODJ8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Crispy Masala Dosa with coconut chutney and sambar on banana leaf layout"
+    },
+    "thali_meals": {
+      "url": "https://images.unsplash.com/photo-1789993494855-1f89bb27fecb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzV8MHwxfHNlYXJjaHszfHxzb3V0aCUyMGluZGlhbiUyMGRvc2ElMjBmaWx0ZXIlMjBjb2ZmZWUlMjB0aGFsaXxlbnwwfHx8fDE3OTE4ODUwODJ8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Traditional South Indian Bhojanam Thali with authentic curry bowls"
+    },
+    "filter_coffee": {
+      "url": "https://images.unsplash.com/photo-1758387941825-a6ecaec9c14d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzV8MHwxfHNlYXJjaHxfHxzb3V0aCUyMGluZGlhbiUyMGRvc2ElMjBmaWx0ZXIlMjBjb2ZmZWUlMjB0aGFsaXxlbnwwfHx8fDE3OTE4ODUwODJ8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Traditional Brass Davara Filter Coffee with frothy crema"
+    },
+    "restaurant_table_qr": {
+      "url": "https://images.unsplash.com/photo-1652345408103-7fbe3dd59324?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NjZ8MHwxfHNlYXJjaHxffG1vZGVybiUyMHJlc3RhdXJhbnQlMjBkaW5pbmclMjB0YWJsZSUyMFFSJTIwY29kZXxlbnwwfHx8fDE3OTE4ODUwODV8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Dining table with tabletop QR display stand for instant ordering"
+    },
+    "dining_ambience": {
+      "url": "https://images.unsplash.com/photo-1567074019680-942e115c6a1d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NjZ8MHwxfHNlYXJjaHw0fHxtb2Rlcm4lMjByZXN0YXVyYW50JTIwZGluaW5nJTIwdGFibGUlMjBRUiUyMGNvZGV8ZW58MHx8fHwxNzkxODg1MDg1fDA&ixlib=rb-4.1.0&q=85",
+      "description": "Clean, warm restaurant interior dining setup"
+    }
+  },
+  "testing_and_qa_requirements": {
+    "data_testid_rule": "ALL interactive components, buttons, inputs, category tabs, item rows, order status cards, table cards, payment action buttons, and bill summary lines MUST have explicit role-based data-testid attributes in kebab-case format.",
+    "data_testid_examples": [
+      "data-testid=\"customer-mobile-category-tab-breakfast\"",
+      "data-testid=\"menu-item-add-button-masala-dosa\"",
+      "data-testid=\"cart-floating-view-summary-button\"",
+      "data-testid=\"waiter-table-card-table-4\"",
+      "data-testid=\"kitchen-ticket-status-transition-button-102\"",
+      "data-testid=\"upi-sandbox-simulate-pay-button\"",
+      "data-testid=\"manager-bill-download-pdf-button-inv-884\""
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Ensure UI works seamless in pure React JS without TS syntax error.",
+    "Implement clear visual cues for Veg (Green dot inside square border) and Non-Veg (Red dot inside square border).",
+    "Provide sandbox simulator for UPI payments clearly labelled 'UPI SANDBOX SIMULATOR' with instant success/failure toggle.",
+    "Ensure PDF receipts generate cleanly in INR format (₹ symbol, GST breakdown, itemized list, table no).",
+    "Maintain strict data-testid attributes on all interactive elements for test automation stability."
+  ]
+}

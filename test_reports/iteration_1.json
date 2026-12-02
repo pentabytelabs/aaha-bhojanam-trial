@@ -1,0 +1,42 @@
+{
+  "summary": "First full test iteration. Ran unit tests (test_billing.py, 6/6 pass). Wrote 2 new API test files: test_api_e2e.py (20/20 pass) covering auth all roles, bad password, RBAC (kitchen/waiter cannot access /api/manage/*), tenant isolation (tenant2 only sees 3 tables), waiter table filter (Ravi sees T1-T4+T7-T8, not T5-T6; Lakshmi sees T5-T6, not T1-T4), manager audit/dashboard/menu/tables/staff/settings view, manager cannot PUT settings, admin can. test_flows_e2e.py (2 pass, 1 skip) covering full customer flow: OTP request/verify (dev_otp returned), place order (requires items/qr_token/idempotency_key), kitchen status transitions ACCEPTED->PREPARING->READY, waiter serve, generate bill, idempotent re-generate returns same bill_id, UPI sandbox init, sandbox simulate success, customer PDF download (verified %PDF magic bytes). Frontend: validated login redirects for manager->/manage, waiter->/waiter, kitchen->/kitchen; wrong password shows 'Invalid email or password' at data-testid=login-error. Customer QR flow on 390px mobile: menu loads, add Idli Vada works, cart sheet opens, Place order triggers OTP dialog, dev OTP banner shows code, verify succeeds, order auto-placed with toast 'Order #5 sent to the kitchen', My orders tab shows PLACED with ETA ~10-15 min, session persists on reload. All critical backend and frontend flows functional.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Manager Dashboard", "issues": ["Date range inputs use browser-native <input type=\"date\"> instead of shadcn Calendar component — inconsistent with the design system, and the empty chart container logs Recharts width(-1)/height(-1) warnings when KPI data is still loading"]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_billing.py",
+    "/app/backend/tests/test_api_e2e.py",
+    "/app/backend/tests/test_flows_e2e.py",
+    "/app/test_reports/pytest/api_e2e.xml",
+    "/app/test_reports/pytest/flows_e2e.xml"
+  ],
+  "action_items": [
+    "Consider replacing browser-native date inputs on Manager Dashboard with the shadcn Calendar/Popover component for visual consistency",
+    "Guard Recharts rendering until KPI data is loaded to avoid width(-1)/height(-1) console warnings"
+  ],
+  "critical_code_review_comments": [
+    "routes_manage.py and routes_staff.py are both ~440-500 lines each — approaching the 700-line split threshold; keep an eye on growth",
+    "Billing idempotency verified at API level — compute_totals correctness verified by unit tests",
+    "Customer auth uses dual-header convenience (X-Customer-Token and Bearer) but sandbox endpoint requires customer auth; this is correctly enforced",
+    "ADMIN_PASSWORD stored in backend/.env — fine for dev but reminder for prod to use secrets manager"
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_api_e2e.py (new)",
+    "/app/backend/tests/test_flows_e2e.py (new)"
+  ],
+  "success_rate": {"backend": "100% (28/28 passing: 6 unit + 20 e2e + 2 flow; 1 intentionally skipped)", "frontend": "100% of flows tested (login redirects for 3 roles, wrong-pw error, customer QR+OTP+order on 390px mobile)"},
+  "test_credentials": "Loaded from /app/memory/test_credentials.md as provided",
+  "seed_data_creation": "Tests created ephemeral customer sessions with random phone numbers (phone 9xxxxxxxxx) and one new order (Order #5) on T7. These leave transactional data (open customer sessions, 1 served order, 1 paid bill on T3, open customer session on T7). Consider resetting transactional collections if a pristine state is needed before manager demo.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Working BASE_URL=https://bhojanam-ops.preview.emergentagent.com. Table field is 'label' (e.g. 'T1'), not 'no'. /api/auth/me returns {user: {email,...}, restaurant: {...}}. Customer /api/customer/orders requires body {qr_token, items:[{item_id, qty}], idempotency_key:>=8chars}. Kitchen status enum: ACCEPTED|PREPARING|READY (NOT IN_PROGRESS). /api/customer/session returns {customer, active:{session, orders, running_bill, bill, payments, requests}, recent}. /api/sandbox/upi/{pid}/simulate REQUIRES customer auth header. Dev OTP returned as dev_otp when APP_ENV=development. Use different random phone per test (OTP limits: 5/hour/phone). Pytest config uses -n 2 --dist loadscope by default; use -n 0 for sequential business-flow tests to avoid races on shared sessions. test_credentials in /app/memory/test_credentials.md.",
+  "rca_of_the_issue": "No bugs reproduced. All in-scope flows (auth, RBAC, tenant isolation, waiter assignment filter, customer QR+OTP+order, kitchen status transitions, waiter serve, bill generation+idempotency, UPI sandbox success, PDF receipt) passed on first run."
+}
