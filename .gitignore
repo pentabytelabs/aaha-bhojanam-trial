@@ -1,0 +1,33 @@
+# Environment variables and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Databases and local data
+*.db
+*.sqlite
+*.sqlite3
+**/data/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Node generated files
+node_modules/
+build/
+dist/
+
+# Local and system files
+.DS_Store
+Thumbs.db
+*.log
+
+# Credentials and private keys
+*credentials*
+*.pem
+*.key

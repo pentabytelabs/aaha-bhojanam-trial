@@ -1,0 +1,81 @@
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap");
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+    margin: 0;
+    font-family: "Figtree", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background: #fdfaf3;
+    color: #1c1917;
+}
+h1, h2, h3, h4, .font-display { font-family: "Outfit", sans-serif; }
+.font-mono, .num { font-family: "IBM Plex Mono", monospace; }
+
+@layer base {
+    :root {
+        --background: 42 60% 98%;
+        --foreground: 24 10% 10%;
+        --card: 0 0% 100%;
+        --card-foreground: 24 10% 10%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 24 10% 10%;
+        --primary: 32 95% 44%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 40 40% 94%;
+        --secondary-foreground: 24 10% 10%;
+        --muted: 40 30% 94%;
+        --muted-foreground: 25 6% 40%;
+        --accent: 142 64% 29%;
+        --accent-foreground: 0 0% 100%;
+        --destructive: 15 80% 40%;
+        --destructive-foreground: 0 0% 98%;
+        --border: 35 25% 86%;
+        --input: 35 25% 82%;
+        --ring: 32 95% 44%;
+        --chart-1: 32 95% 44%;
+        --chart-2: 142 64% 29%;
+        --chart-3: 15 80% 40%;
+        --chart-4: 43 74% 66%;
+        --chart-5: 25 6% 40%;
+        --radius: 0.75rem;
+    }
+}
+
+@layer base {
+    * { @apply border-border; }
+    body { @apply bg-background text-foreground; }
+}
+
+.leaf-bg {
+    background-color: #14532d;
+    background-image: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px);
+    background-size: 14px 14px;
+}
+.scroll-x { overflow-x: auto; scrollbar-width: none; }
+.qr-card { height: 128mm; break-inside: avoid; page-break-inside: avoid; }
+@media print {
+    @page { size: A4; margin: 10mm; }
+    .no-print { display: none !important; }
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #fff; }
+    [role="dialog"] { position: static !important; inset: auto !important; transform: none !important; width: 100% !important; max-width: none !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; border: 0 !important; }
+    [data-radix-dialog-overlay] { display: none !important; }
+    body:has([data-testid="guest-bill-dialog"]) > #root > *:not([data-testid="guest-bill-dialog"]) { display: none !important; }
+    body:has([data-testid="guest-bill-dialog"]) [data-testid="guest-bill-dialog"] { display: block !important; }
+    .qr-sheet { padding: 0 !important; gap: 8mm !important; max-width: none !important; }
+    .qr-card { height: 132mm; }
+}
+.scroll-x::-webkit-scrollbar { display: none; }
+
+@layer base {
+    [data-debug-wrapper="true"] { display: contents !important; }
+    [data-debug-wrapper="true"] > * {
+        margin-left: inherit; margin-right: inherit; margin-top: inherit; margin-bottom: inherit;
+        padding-left: inherit; padding-right: inherit; padding-top: inherit; padding-bottom: inherit;
+        column-gap: inherit; row-gap: inherit; gap: inherit;
+        border-left-width: inherit; border-right-width: inherit; border-top-width: inherit; border-bottom-width: inherit;
+        border-left-style: inherit; border-right-style: inherit; border-top-style: inherit; border-bottom-style: inherit;
+        border-left-color: inherit; border-right-color: inherit; border-top-color: inherit; border-bottom-color: inherit;
+    }
+}

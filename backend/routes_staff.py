@@ -12,6 +12,7 @@ from services import (OrderIn, ReasonIn, price_lines, create_order, open_session
 from routes_public import norm_phone, client_ip
 from receipts import build_receipt_pdf
 from reports import sales_report, day_range
+from kitchen_print import print_order, print_bill
 
 router = APIRouter(prefix="/api")
 
@@ -207,8 +208,19 @@ async def staff_order(sid: str, body: OrderIn, user=Depends(require("orders.crea
     if s["ordering_locked"]:
         raise HTTPException(409, "Ordering is locked because billing has started. Reopen the session first.")
     r = await get_restaurant(user["restaurant_id"])
+    previous = await db.orders.find_one({"restaurant_id": r["id"], "idempotency_key": body.idempotency_key}, {"_id": 0, "id": 1})
     lines = await price_lines(r["id"], body.items)
     o = await create_order(r, s, lines, {"type": "staff", "id": user["id"], "name": user["name"]}, body.idempotency_key)
+    if not previous and r.get("kitchen_mode") == "printer":
+        try:
+            print_order(r["kitchen_printer"], o, r.get("kitchen_printer_width", "80"))
+            await db.orders.update_one({"id": o["id"]}, {"$set": {"print_status": "PRINTED", "print_updated_at": iso()}})
+            o["print_status"] = "PRINTED"
+        except Exception as exc:
+            detail = str(exc)[:300]
+            await db.orders.update_one({"id": o["id"]}, {"$set": {"print_status": "FAILED", "print_detail": detail, "print_updated_at": iso()}})
+            o["print_status"] = "FAILED"
+            o["print_detail"] = detail
     await audit(r["id"], actor(user), "order.placed_by_staff", "order", o["id"], {"order_no": o["order_no"], "session": s["label"]})
     return o
 
@@ -353,10 +365,28 @@ async def staff_payment(bid: str, body: StaffPayIn, user=Depends(require("paymen
 @router.get("/staff/bills/{bid}/pdf")
 async def staff_receipt(bid: str, user=Depends(get_staff)):
     b = await load_bill(user, bid)
-    if b["status"] != "PAID":
-        raise HTTPException(409, "Receipt is available after payment is verified")
+    if b["status"] not in ("UNPAID", "PAID"):
+        raise HTTPException(409, "A PDF is available only for an open or paid bill")
     pdf = build_receipt_pdf(b, await get_restaurant(user["restaurant_id"]))
     return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{b["bill_no"]}.pdf"'})
+
+
+@router.post("/staff/bills/{bid}/print")
+async def staff_print_bill(bid: str, user=Depends(require("billing.initiate"))):
+    b = await load_bill(user, bid)
+    if b["status"] not in ("UNPAID", "PAID"):
+        raise HTTPException(409, "Only open or paid bills can be printed")
+    r = await get_restaurant(user["restaurant_id"])
+    printer = r.get("main_bill_printer")
+    if not printer:
+        raise HTTPException(409, "Configure the main bill printer in Manage → Settings first")
+    try:
+        print_bill(printer, b, r, int(r.get("bill_printer_width", "80")))
+    except Exception as exc:
+        raise HTTPException(500, f"Could not print bill: {exc}")
+    await audit(r["id"], actor(user), "bill.printed", "bill", bid,
+                {"bill_no": b["bill_no"], "printer": printer})
+    return {"ok": True, "printer": printer}
 
 
 @router.get("/staff/requests")
@@ -397,7 +427,8 @@ async def kitchen_orders(station: Optional[str] = None, user=Depends(require("ki
     orders = [decorate_order(o) async for o in db.orders.find({"restaurant_id": rid, "status": {"$in": ACTIVE_ORDER_STATES}}, {"_id": 0}).sort("created_at", 1).limit(300)]
     if station:
         orders = [o for o in orders if any(ln["station"] == station and not ln["voided"] for ln in o["items"])]
-    return {"orders": orders, "stations": r.get("stations", ["kitchen"])}
+    return {"orders": orders, "stations": r.get("stations", ["kitchen"]), "mode": r.get("kitchen_mode", "screen"),
+            "kitchen_printer_width": r.get("kitchen_printer_width", "80")}
 
 
 KITCHEN_FLOW = {"ACCEPTED": ["PLACED"], "PREPARING": ["PLACED", "ACCEPTED"], "READY": ["ACCEPTED", "PREPARING"]}

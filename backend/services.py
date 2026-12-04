@@ -156,6 +156,7 @@ async def session_detail(session, restaurant):
     payments = [p async for p in db.payments.find({"session_id": sid}, {"_id": 0}).sort("created_at", -1).limit(100)]
     requests = [r async for r in db.service_requests.find({"session_id": sid}, {"_id": 0}).sort("created_at", -1).limit(100)]
     return {"session": session, "orders": orders, "running_bill": running, "bill": bill,
+            "kitchen_mode": restaurant.get("kitchen_mode", "screen"),
             "payments": payments, "requests": requests}
 
 
@@ -185,7 +186,7 @@ async def generate_bill(session, restaurant, actor):
     if any(ln["unavailable_flag"] for ln in lines):
         raise HTTPException(409, "Resolve unavailable items before billing")
     pending = [o["order_no"] for o in orders if o["status"] in ("PLACED", "ACCEPTED", "PREPARING", "READY")]
-    if pending:
+    if pending and restaurant.get("kitchen_mode", "screen") != "printer":
         raise HTTPException(409, f"Order(s) #{', #'.join(map(str, pending))} not served yet. Mark served or cancel before billing.")
     rid = restaurant["id"]
     totals = compute_totals(sum(ln["line_total"] for ln in lines), restaurant["billing"])
@@ -229,6 +230,16 @@ async def mark_bill_paid(bill, payment, actor):
     if not paid:
         return None
     await cancel_pending_payments(bill["id"], "Bill settled by another payment")
+    restaurant = await db.restaurants.find_one({"id": bill["restaurant_id"]}, {"_id": 0, "kitchen_mode": 1})
+    if restaurant and restaurant.get("kitchen_mode") == "printer":
+        # There is no digital kitchen status flow in printer mode. Close out the
+        # order statuses when the table is settled so they do not remain active.
+        await db.orders.update_many(
+            {"session_id": bill["session_id"], "status": {"$in": ["PLACED", "ACCEPTED", "PREPARING", "READY"]}},
+            {"$set": {"status": "SERVED", "timestamps.served": iso(), "served_by": actor.get("id"),
+                      "items.$[line].status": "SERVED"}},
+            array_filters=[{"line.voided": False}],
+        )
     await db.dining_sessions.update_one(
         {"id": bill["session_id"]},
         {"$set": {"status": "CLOSED", "is_open": False, "ordering_locked": True, "closed_at": iso(), "updated_at": iso()}})

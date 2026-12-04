@@ -1,17 +1,18 @@
 import os
 import uuid
 import math
+from pathlib import Path
 from decimal import Decimal, ROUND_HALF_UP
 from datetime import datetime, timezone
 import bcrypt
 import jwt
 from fastapi import HTTPException, Request, Depends
-from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo import ReturnDocument
+from sqlite_store import SQLiteDatabase
 
-client = AsyncIOMotorClient(os.environ["MONGO_URL"])
-db = client[os.environ["DB_NAME"]]
-APP_ENV = os.environ["APP_ENV"]
+APP_ENV = os.environ.get("APP_ENV", "development")
+db = SQLiteDatabase(os.environ.get("SQLITE_PATH", str(Path(__file__).parent / "data" / "aaha.sqlite3")))
+client = db
 JWT_SECRET = os.environ["JWT_SECRET"]
 JWT_ALG = "HS256"
 

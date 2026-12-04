@@ -135,7 +135,8 @@ async def seed():
                   ("Lakshmi Waiter", "lakshmi@aaha.demo", "waiter", demo_pw),
                   ("Kitchen Display", "kitchen@aaha.demo", "kitchen", demo_pw)]
     await seed_restaurant(
-        "aaha-mysuru", "Aaha Bhojanam Demo - Mysuru", "Demo restaurant", "Mysuru, Karnataka", "MYS",
+        "aaha-mysuru", os.environ.get("RESTAURANT_NAME", "Aaha Bhojanam Demo - Mysuru"),
+        "Restaurant management", os.environ.get("RESTAURANT_ADDRESS", "Mysuru, Karnataka"), "MYS",
         ("Roshan (Owner)", admin_email, "admin", admin_pw), demo_staff if demo else [], 8, True)
     if demo:
         await seed_restaurant(

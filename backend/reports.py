@@ -1,10 +1,21 @@
-from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from core import db
 
 
+def get_timezone(tz_name):
+    try:
+        return ZoneInfo(tz_name)
+    except ZoneInfoNotFoundError:
+        # Windows Python has no system IANA database unless the tzdata package
+        # is installed. India has no daylight saving time, so this fallback is exact.
+        if tz_name in ("Asia/Kolkata", "Asia/Calcutta"):
+            return timezone(timedelta(hours=5, minutes=30), name="IST")
+        return datetime.now().astimezone().tzinfo or timezone.utc
+
+
 def day_range(date_from, date_to, tz_name):
-    tz = ZoneInfo(tz_name)
+    tz = get_timezone(tz_name)
     today = datetime.now(tz).date()
     d0 = datetime.fromisoformat(date_from).date() if date_from else today
     d1 = datetime.fromisoformat(date_to).date() if date_to else d0
@@ -13,7 +24,7 @@ def day_range(date_from, date_to, tz_name):
         raise HTTPException(400, "Choose a date range of up to 3 months")
     start = datetime(d0.year, d0.month, d0.day, tzinfo=tz)
     end = datetime(d1.year, d1.month, d1.day, tzinfo=tz) + timedelta(days=1)
-    return start.astimezone(ZoneInfo("UTC")).isoformat(), end.astimezone(ZoneInfo("UTC")).isoformat()
+    return start.astimezone(timezone.utc).isoformat(), end.astimezone(timezone.utc).isoformat()
 
 
 async def staff_names(rid):
@@ -21,7 +32,7 @@ async def staff_names(rid):
 
 
 async def sales_report(r, start, end, waiter_id=None):
-    rid, tz = r["id"], ZoneInfo(r.get("timezone", "Asia/Kolkata"))
+    rid, tz = r["id"], get_timezone(r.get("timezone", "Asia/Kolkata"))
     bq = {"restaurant_id": rid, "status": "PAID", "paid_at": {"$gte": start, "$lt": end}}
     if waiter_id:
         bq["waiter_id"] = waiter_id

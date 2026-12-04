@@ -14,6 +14,7 @@ from services import billable_lines
 from reports import sales_report, day_range, staff_names
 from routes_staff import set_availability, actor
 from providers import get_sms_provider
+from kitchen_print import available_printers, print_test, print_bill_test
 
 router = APIRouter(prefix="/api/manage")
 
@@ -423,6 +424,11 @@ class SettingsIn(BaseModel):
     bill_prefix: str = Field(default="AB", min_length=1, max_length=6)
     timezone: str = "Asia/Kolkata"
     kitchen_capacity: int = Field(default=4, ge=1, le=50)
+    kitchen_mode: Literal["screen", "printer"] = "screen"
+    kitchen_printer: str = Field(default="", max_length=200)
+    kitchen_printer_width: Literal["58", "80"] = "80"
+    main_bill_printer: str = Field(default="", max_length=200)
+    bill_printer_width: Literal["58", "80"] = "80"
     ordering_enabled: bool = True
     stations: List[str] = ["kitchen"]
     opening_hours: str = ""
@@ -461,8 +467,53 @@ async def get_settings(user=Depends(require("settings.manage", "reports.view")))
     r = await get_restaurant(user["restaurant_id"])
     r["integrations"] = {"Customer QR ordering": ("On" if r.get("ordering_enabled") else "Off") + (" · OTP required" if r.get("otp_required", True) else " · mobile number only (no OTP)"),
                          "Payments": "Manual - waiter records cash / card / UPI (restaurant UPI QR)",
-                         "Receipts": "PDF download", "Email": "Not configured", "WhatsApp": "Not configured"}
+                         "Kitchen output": "Thermal printer" if r.get("kitchen_mode") == "printer" else "Kitchen to-do list",
+                         "Bill printer": r.get("main_bill_printer") or "Not configured",
+                         "Email": "Not configured", "WhatsApp": "Not configured"}
     return r
+
+
+@router.get("/printers")
+async def list_local_printers(user=Depends(require("settings.manage"))):
+    try:
+        return {"printers": available_printers(), "supported": True}
+    except Exception as exc:
+        raise HTTPException(503, f"Could not read printers from this computer: {exc}")
+
+
+class PrinterTestIn(BaseModel):
+    printer: str = Field(min_length=1, max_length=200)
+    width: Literal["58", "80"] = "80"
+
+
+@router.post("/printer-test")
+async def test_local_printer(body: PrinterTestIn, user=Depends(require("settings.manage"))):
+    if body.printer not in available_printers():
+        raise HTTPException(400, "Choose a printer installed on the computer running Aaha Bhojanam")
+    try:
+        print_test(body.printer, body.width)
+    except Exception as exc:
+        raise HTTPException(500, f"Printer test failed: {exc}")
+    await audit(user["restaurant_id"], actor(user), "kitchen.printer_test", "restaurant", user["restaurant_id"], {"printer": body.printer})
+    return {"ok": True}
+
+
+class BillPrinterTestIn(BaseModel):
+    printer: str = Field(min_length=1, max_length=200)
+    width_mm: Literal[58, 80] = 80
+
+
+@router.post("/bill-printer-test")
+async def test_bill_printer(body: BillPrinterTestIn, user=Depends(require("settings.manage"))):
+    if body.printer not in available_printers():
+        raise HTTPException(400, "Choose a printer installed on the computer running Aaha Bhojanam")
+    try:
+        print_bill_test(body.printer, body.width_mm)
+    except Exception as exc:
+        raise HTTPException(500, f"Bill printer test failed: {exc}")
+    await audit(user["restaurant_id"], actor(user), "bill.printer_test", "restaurant", user["restaurant_id"],
+                {"printer": body.printer, "width_mm": body.width_mm})
+    return {"ok": True}
 
 
 def sms_ready():
@@ -482,6 +533,15 @@ async def put_settings(body: SettingsIn, user=Depends(require("settings.manage")
         raise HTTPException(400, "UPI ID looks invalid (expected format: name@bank)")
     d["upi_vpa"] = body.upi_vpa.strip()
     d["stations"] = [s.strip().lower() for s in body.stations if s.strip()] or ["kitchen"]
+    d["kitchen_printer"] = body.kitchen_printer.strip()
+    d["main_bill_printer"] = body.main_bill_printer.strip()
+    if body.kitchen_mode == "printer":
+        if not d["kitchen_printer"]:
+            raise HTTPException(400, "Select a kitchen thermal printer before enabling printer mode")
+        if d["kitchen_printer"] not in available_printers():
+            raise HTTPException(400, "Selected printer is not installed on the computer running Aaha Bhojanam")
+    if d["main_bill_printer"] and d["main_bill_printer"] not in available_printers():
+        raise HTTPException(400, "Selected bill printer is not installed on the computer running Aaha Bhojanam")
     await db.restaurants.update_one({"id": user["restaurant_id"]}, {"$set": {**d, "updated_at": iso()}})
     await audit(user["restaurant_id"], actor(user), "settings.updated", "restaurant", user["restaurant_id"], {"billing": d["billing"]})
     return await get_restaurant(user["restaurant_id"])
