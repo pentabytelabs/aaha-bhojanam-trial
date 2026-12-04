@@ -1,33 +1,30 @@
-# Environment variables and secrets
+.env
+data/
+*.sqlite3*
+backups/
+
+# Environment secrets
 .env
 .env.*
-**/.env
-**/.env.*
+!.env.example
+bridge.env
+**/bridge.env
 
-# Databases and local data
+# Database files and backups
 *.db
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
-**/data/
+*.sqlite3*
 
-# Python generated files
+# Generated Python files
 __pycache__/
 *.py[cod]
-.pytest_cache/
-.venv/
-venv/
 
-# Node generated files
+# Frontend dependencies
 node_modules/
-build/
-dist/
 
-# Local and system files
-.DS_Store
-Thumbs.db
-*.log
-
-# Credentials and private keys
-*credentials*
-*.pem
-*.key
+# Application data and backups
+data/
+backups/

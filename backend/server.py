@@ -17,12 +17,14 @@ from seed import seed  # noqa: E402
 import routes_public  # noqa: E402
 import routes_staff  # noqa: E402
 import routes_manage  # noqa: E402
+import routes_print_bridge  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 app = FastAPI(title="AahaBhojanam API", docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(routes_public.router)
 app.include_router(routes_staff.router)
 app.include_router(routes_manage.router)
+app.include_router(routes_print_bridge.router)
 
 
 @app.get("/api/health")

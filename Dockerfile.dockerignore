@@ -1,0 +1,11 @@
+**/node_modules
+**/.venv
+**/build
+**/data
+**/__pycache__
+**/.env
+**/.env.*
+!.env.example
+**/*.sqlite3*
+**/*.log
+**/*.pid

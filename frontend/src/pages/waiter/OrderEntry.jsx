@@ -31,7 +31,7 @@ export default function OrderEntry({ open, onOpenChange, session, onPlaced }) {
     try {
       const { data } = await staffApi.post(`/staff/sessions/${session.id}/orders`, { items: cartPayload(cart), idempotency_key: keyRef.current });
       if (data.print_status === "FAILED") toast.error(`Order #${data.order_no} was sent, but the kitchen ticket did not print: ${data.print_detail || "Check the printer"}`);
-      else toast.success(data.print_status === "PRINTED" ? `Order #${data.order_no} sent and kitchen ticket printed` : `Order #${data.order_no} sent to kitchen`);
+      else toast.success(data.print_status === "QUEUED" ? `Order #${data.order_no} sent; kitchen ticket queued for printing` : `Order #${data.order_no} sent to kitchen`);
       setCart([]);
       keyRef.current = null;
       onPlaced();

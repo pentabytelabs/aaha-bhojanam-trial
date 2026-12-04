@@ -52,16 +52,15 @@ def build_receipt_pdf(bill, r):
         y -= 1.5 * mm
 
     tz = get_timezone(r.get("timezone", "Asia/Kolkata"))
-    is_paid = bill.get("status") == "PAID"
-    issued = datetime.fromisoformat(bill.get("paid_at") or bill["created_at"]).astimezone(tz)
+    paid = datetime.fromisoformat(bill["paid_at"]).astimezone(tz)
     text(r["name"], 11, True, "center", 5.5)
     for part in [r.get("address"), r.get("phone") and f"Ph: {r['phone']}", r.get("gstin") and f"GSTIN: {r['gstin']}",
                  r.get("fssai") and f"FSSAI: {r['fssai']}"]:
         if part:
             text(part, 7, False, "center", 3.8)
     rule()
-    text("TAX INVOICE / RECEIPT" if is_paid else "TAX INVOICE / BILL", 8, True, "center")
-    row(f"Bill: {bill['bill_no']}", issued.strftime("%d %b %Y %I:%M %p"))
+    text("TAX INVOICE / RECEIPT", 8, True, "center")
+    row(f"Bill: {bill['bill_no']}", paid.strftime("%d %b %Y %I:%M %p"))
     row(f"Table: {bill['table_label']}", bill.get("session_label") or "")
     rule()
     row("Item", "Amount", 7, True)
@@ -83,15 +82,12 @@ def build_receipt_pdf(bill, r):
     rule()
     row("TOTAL", money(bill["total"]), 10, True)
     rule()
-    if is_paid:
-        p = bill.get("payment") or {}
-        row("Payment method", (p.get("method") or "").upper())
-        row("Payment status", "VERIFIED - PAID")
-        ref = p.get("provider_ref") or p.get("reference")
-        if ref:
-            row("Reference", str(ref))
-    else:
-        row("Payment status", "PAYMENT DUE")
+    p = bill.get("payment") or {}
+    row("Payment method", (p.get("method") or "").upper())
+    row("Payment status", "VERIFIED - PAID")
+    ref = p.get("provider_ref") or p.get("reference")
+    if ref:
+        row("Reference", str(ref))
     y -= 2 * mm
     text(r.get("receipt_footer") or "Thank you! Visit again.", 7, False, "center")
     text("Powered by AahaBhojanam - paperless dining", 6, False, "center")

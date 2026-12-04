@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Eye, Printer } from "lucide-react";
+import { Download } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 import { Button } from "../../components/ui/button";
 import { StatusPill, BillBreakdown, Spinner } from "../../components/shared";
-import { staffApi, errMsg, viewPdf, printBill } from "../../lib/api";
+import { staffApi, errMsg, downloadFile } from "../../lib/api";
 import { inr, fmtDateTime } from "../../lib/format";
 import { usePoll } from "../../hooks/usePoll";
 import { PageHead } from "./ManageLayout";
@@ -26,15 +26,10 @@ function BillDialog({ bill, onClose }) {
         {bill.void_reason && <p className="text-xs text-stone-500">Voided: {bill.void_reason}</p>}
         {bill.closure_reason && <p className="text-xs text-orange-700">Closed unpaid: {bill.closure_reason}</p>}
         {bill.payment && <p className="text-xs text-stone-600">Paid via {bill.payment.method.toUpperCase()} · {bill.payment.provider_ref || bill.payment.reference || ""} · {fmtDateTime(bill.paid_at)}</p>}
-        {["UNPAID", "PAID"].includes(bill.status) && (
-          <div className="grid grid-cols-2 gap-2 pt-2">
-            <Button variant="outline" onClick={() => viewPdf(staffApi, `/staff/bills/${bill.id}/pdf`).catch((e) => toast.error(errMsg(e)))} data-testid={`manager-bill-view-pdf-button-${bill.bill_no.toLowerCase()}`}>
-              <Eye className="h-4 w-4 mr-1" /> View PDF
-            </Button>
-            <Button onClick={() => printBill(staffApi, bill.id).then(({ data }) => toast.success(`Bill sent to ${data.printer}`)).catch((e) => toast.error(errMsg(e)))} data-testid={`manager-bill-print-button-${bill.bill_no.toLowerCase()}`}>
-              <Printer className="h-4 w-4 mr-1" /> Print bill
-            </Button>
-          </div>
+        {bill.status === "PAID" && (
+          <Button onClick={() => downloadFile(staffApi, `/staff/bills/${bill.id}/pdf`, `${bill.bill_no}.pdf`).catch((e) => toast.error(errMsg(e)))} data-testid={`manager-bill-download-pdf-button-${bill.bill_no.toLowerCase()}`}>
+            <Download className="h-4 w-4 mr-1" /> Download PDF
+          </Button>
         )}
       </DialogContent>
     </Dialog>

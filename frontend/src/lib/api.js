@@ -45,22 +45,3 @@ export async function downloadFile(client, url, filename) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(href), 5000);
 }
-
-export async function viewPdf(client, url) {
-  const tab = window.open("about:blank", "_blank");
-  if (!tab) throw new Error("Allow pop-ups to open the bill PDF");
-  try {
-    tab.document.title = "Loading bill PDF…";
-    const r = await client.get(url, { responseType: "blob" });
-    const href = URL.createObjectURL(new Blob([r.data], { type: "application/pdf" }));
-    tab.location.href = href;
-    setTimeout(() => URL.revokeObjectURL(href), 10 * 60 * 1000);
-  } catch (e) {
-    tab.close();
-    throw e;
-  }
-}
-
-export async function printBill(client, billId) {
-  return client.post(`/staff/bills/${billId}/print`);
-}

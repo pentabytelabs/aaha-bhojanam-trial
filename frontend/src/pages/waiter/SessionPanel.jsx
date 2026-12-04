@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Plus, ReceiptText, RotateCcw, Ban, Printer, Percent, Wallet, UserCheck, Check, X, Eye, Trash2 } from "lucide-react";
+import { Plus, ReceiptText, RotateCcw, Ban, Download, Percent, Wallet, UserCheck, Check, X, Eye, Trash2, Printer } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { BillBreakdown, StatusPill, ReasonDialog, Spinner } from "../../components/shared";
 import { OrderCard } from "../../components/OrderCard";
-import { staffApi, errMsg, viewPdf, printBill } from "../../lib/api";
+import { staffApi, errMsg, downloadFile } from "../../lib/api";
 import { inr, REQUEST_LABEL, fmtTime } from "../../lib/format";
 import { useAuth } from "../../context/AuthContext";
 import { usePoll } from "../../hooks/usePoll";
@@ -54,6 +54,9 @@ function BillSection({ d, reload, can }) {
       </div>
       <BillBreakdown totals={bill} testid="waiter-final-bill" />
       {bill.discount_reason && <p className="text-xs text-stone-500">Discount reason: {bill.discount_reason}</p>}
+      <Button size="sm" variant="outline" onClick={() => act(() => staffApi.post(`/staff/bills/${bill.id}/print`), "Bill sent to hotel printer", reload)} data-testid="waiter-print-bill-button">
+        <Printer className="h-4 w-4 mr-1" /> Print bill
+      </Button>
       {pendingUpi && <p className="text-xs text-sky-800 bg-sky-50 rounded px-2 py-1" data-testid="waiter-upi-pending">Customer UPI payment pending · {pendingUpi.provider_ref}</p>}
       {d.payments.filter((p) => p.status === "FAILED").slice(0, 2).map((p) => (
         <p key={p.id} className="text-xs text-orange-800 bg-orange-50 rounded px-2 py-1">UPI failed: {p.failure_reason}</p>
@@ -61,17 +64,14 @@ function BillSection({ d, reload, can }) {
       {bill.status === "UNPAID" && (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => setShow(true)} data-testid="waiter-show-bill-button"><Eye className="h-4 w-4 mr-1" /> Show bill & UPI QR</Button>
-          <Button size="sm" variant="outline" onClick={() => viewPdf(staffApi, `/staff/bills/${bill.id}/pdf`).catch((e) => toast.error(errMsg(e)))} data-testid="waiter-view-bill-pdf-button"><Eye className="h-4 w-4 mr-1" /> View PDF</Button>
-          <Button size="sm" variant="outline" onClick={() => printBill(staffApi, bill.id).then(({ data }) => toast.success(`Bill sent to ${data.printer}`)).catch((e) => toast.error(errMsg(e)))} data-testid="waiter-print-bill-button"><Printer className="h-4 w-4 mr-1" /> Print bill</Button>
           {can("payment.record") && <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800" onClick={() => setPay(true)} data-testid="waiter-record-payment-button"><Wallet className="h-4 w-4 mr-1" /> Record payment</Button>}
           {can("discount.apply") && <Button size="sm" variant="outline" onClick={() => setDisc(true)} data-testid="waiter-discount-button"><Percent className="h-4 w-4 mr-1" /> Discount</Button>}
         </div>
       )}
       {bill.status === "PAID" && (
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => viewPdf(staffApi, `/staff/bills/${bill.id}/pdf`).catch((e) => toast.error(errMsg(e)))} data-testid="waiter-view-bill-pdf-button"><Eye className="h-4 w-4 mr-1" /> View PDF</Button>
-          <Button size="sm" onClick={() => printBill(staffApi, bill.id).then(({ data }) => toast.success(`Bill sent to ${data.printer}`)).catch((e) => toast.error(errMsg(e)))} data-testid="waiter-print-bill-button"><Printer className="h-4 w-4 mr-1" /> Print bill</Button>
-        </div>
+        <Button size="sm" variant="outline" onClick={() => downloadFile(staffApi, `/staff/bills/${bill.id}/pdf`, `${bill.bill_no}.pdf`).catch((e) => toast.error(errMsg(e)))} data-testid="waiter-download-receipt-button">
+          <Download className="h-4 w-4 mr-1" /> View / download PDF
+        </Button>
       )}
       {pay && <PaymentDialog open={pay} onOpenChange={setPay} bill={bill} payee={d.payee} onDone={reload} />}
       {show && <GuestBillDialog open={show} onOpenChange={setShow} bill={bill} payee={d.payee} />}

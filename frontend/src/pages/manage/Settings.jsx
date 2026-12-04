@@ -27,10 +27,11 @@ export default function Settings() {
   const [f, setF] = useState(null);
   const [busy, setBusy] = useState(false);
   const [printers, setPrinters] = useState([]);
+  const [bridgeConnected, setBridgeConnected] = useState(false);
   const [printerBusy, setPrinterBusy] = useState(false);
   useEffect(() => {
     staffApi.get("/manage/settings").then((r) => setF({ ...r.data, stations: r.data.stations.join(", ") })).catch((e) => toast.error(errMsg(e)));
-    if (editable) staffApi.get("/manage/printers").then((r) => setPrinters(r.data.printers || [])).catch((e) => toast.error(errMsg(e)));
+    if (editable) staffApi.get("/manage/printers").then((r) => { setPrinters(r.data.printers || []); setBridgeConnected(!!r.data.connected); }).catch((e) => toast.error(errMsg(e)));
   }, [editable]);
   if (!f) return <Spinner />;
   const b = f.billing;
@@ -40,8 +41,8 @@ export default function Settings() {
     try {
       const body = { ...Object.fromEntries(FIELDS.map(([k]) => [k, f[k] || ""])), kitchen_capacity: parseInt(f.kitchen_capacity, 10), ordering_enabled: f.ordering_enabled,
         kitchen_mode: f.kitchen_mode || "screen", kitchen_printer: f.kitchen_printer || "",
-        kitchen_printer_width: f.kitchen_printer_width || "80",
-        main_bill_printer: f.main_bill_printer || "", bill_printer_width: f.bill_printer_width || "80",
+        kitchen_printer_width: f.kitchen_printer_width || "80", main_bill_printer: f.main_bill_printer || "",
+        bill_printer_width: f.bill_printer_width || "80",
         stations: f.stations.split(","), billing: { ...b, service_charge_pct: parseFloat(b.service_charge_pct || 0), taxes: b.taxes.map((t) => ({ name: t.name, rate: parseFloat(t.rate || 0) })) } };
       const { data } = await staffApi.put("/manage/settings", body);
       setF({ ...f, ...data, stations: data.stations.join(", ") });
@@ -64,7 +65,7 @@ export default function Settings() {
     setPrinterBusy(true);
     try {
       await staffApi.post("/manage/bill-printer-test", { printer: f.main_bill_printer, width_mm: parseInt(f.bill_printer_width || "80", 10) });
-      toast.success("Bill printer test sent");
+      toast.success("Bill printer test queued");
     } catch (e) { toast.error(errMsg(e)); }
     finally { setPrinterBusy(false); }
   };
@@ -84,37 +85,35 @@ export default function Settings() {
             <div><Label>Kitchen order handling</Label><p className="text-xs text-stone-500 mt-1">Choose how each new waiter order reaches the kitchen.</p></div>
             <select className="h-10 w-full border rounded-md px-3 bg-white" value={f.kitchen_mode || "screen"} onChange={(e) => setF({ ...f, kitchen_mode: e.target.value })} data-testid="settings-kitchen-mode">
               <option value="screen">Kitchen to-do list on a phone or computer</option>
-              <option value="printer">Print kitchen tickets automatically</option>
+              <option value="printer">Print a thermal kitchen ticket automatically</option>
             </select>
             {(f.kitchen_mode || "screen") === "printer" && <div className="space-y-2 rounded-lg bg-amber-50 p-3">
-              <Label>Kitchen thermal printer connected to this manager computer</Label>
+              <Label>Kitchen thermal printer</Label>
               <div className="flex flex-wrap gap-2">
                 <select className="h-10 min-w-0 flex-1 border rounded-md px-3 bg-white" value={f.kitchen_printer || ""} onChange={(e) => setF({ ...f, kitchen_printer: e.target.value })} data-testid="settings-kitchen-printer">
-                  <option value="">Choose installed thermal printer</option>
+                  <option value="">Choose bridge printer</option>
                   {printers.map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
                 <select className="h-10 border rounded-md px-3 bg-white" value={f.kitchen_printer_width || "80"} onChange={(e) => setF({ ...f, kitchen_printer_width: e.target.value })} data-testid="settings-kitchen-printer-width">
-                  <option value="80">80 mm roll</option><option value="58">58 mm roll</option>
+                  <option value="80">80 mm</option><option value="58">58 mm</option>
                 </select>
                 <Button type="button" variant="outline" disabled={!editable || !f.kitchen_printer || printerBusy} onClick={testPrinter} data-testid="settings-printer-test-button"><Printer className="h-4 w-4 mr-1" /> Test print</Button>
               </div>
-              {!printers.length && <p className="text-xs text-orange-800">No printer found. Install the kitchen thermal printer in Windows on the computer running Aaha Bhojanam, then reload settings.</p>}
-              <p className="text-xs text-stone-600">Kitchen tickets print from the computer running the local app. A cloud-hosted deployment will need the hotel's print bridge installed separately.</p>
+              {!bridgeConnected && <p className="text-xs text-orange-800">Hotel print bridge is offline. Start it on the manager computer, then reload settings.</p>}
+              {bridgeConnected && !printers.length && <p className="text-xs text-orange-800">Bridge connected, but no Windows printers were found.</p>}
+              <p className="text-xs text-stone-600">The manager computer connects outbound to EC2 over HTTPS and prints kitchen tickets automatically.</p>
+              <p className="text-xs text-stone-500">Bridge restaurant ID: <code>{f.id}</code></p>
             </div>}
           </div>
-          <div className="sm:col-span-2 border rounded-xl p-4 space-y-3" data-testid="settings-main-bill-printer">
-            <div><Label>Main bill thermal printer</Label><p className="text-xs text-stone-500 mt-1">Waiters can send bills here from any staff device. Install the thermal printer on the computer running the local app.</p></div>
+          <div className="sm:col-span-2 border rounded-xl p-4 space-y-3" data-testid="settings-bill-printer">
+            <div><Label>Main bill printer</Label><p className="text-xs text-stone-500 mt-1">Printed bill receipts are sent to this printer through the hotel print bridge.</p></div>
             <div className="flex flex-wrap gap-2">
               <select className="h-10 min-w-0 flex-1 border rounded-md px-3 bg-white" value={f.main_bill_printer || ""} onChange={(e) => setF({ ...f, main_bill_printer: e.target.value })} data-testid="settings-main-bill-printer-select">
-                <option value="">Choose installed thermal printer</option>
-                {printers.map((p) => <option key={p} value={p}>{p}</option>)}
+                <option value="">Choose bridge printer</option>{printers.map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
-              <select className="h-10 border rounded-md px-3 bg-white" value={f.bill_printer_width || "80"} onChange={(e) => setF({ ...f, bill_printer_width: e.target.value })} data-testid="settings-bill-printer-width">
-                <option value="80">80 mm paper</option><option value="58">58 mm paper</option>
-              </select>
+              <select className="h-10 border rounded-md px-3 bg-white" value={f.bill_printer_width || "80"} onChange={(e) => setF({ ...f, bill_printer_width: e.target.value })} data-testid="settings-bill-printer-width"><option value="80">80 mm</option><option value="58">58 mm</option></select>
               <Button type="button" variant="outline" disabled={!editable || !f.main_bill_printer || printerBusy} onClick={testBillPrinter} data-testid="settings-bill-printer-test-button"><Printer className="h-4 w-4 mr-1" /> Test print</Button>
             </div>
-            {!printers.length && <p className="text-xs text-orange-800">No printers found. Install the bill thermal printer in Windows, then reload settings.</p>}
           </div>
           <label className="flex items-center gap-2 text-sm"><Switch checked={f.ordering_enabled} onCheckedChange={(v) => setF({ ...f, ordering_enabled: v })} data-testid="settings-ordering-enabled" /> Customer self-ordering via QR <span className="text-xs text-stone-500">(needs an SMS OTP provider)</span></label>
         </div>

@@ -156,7 +156,7 @@ export default function KitchenApp() {
         </div>
         {tab === "avail" ? <Availability /> : !q.data ? <Spinner /> : q.data.mode === "printer" ? (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-stone-700" data-testid="kitchen-printer-mode-notice">
-            Kitchen tickets print to the configured {q.data.kitchen_printer_width || "80"} mm roll printer on the manager computer. Check it for new orders.
+            Kitchen tickets are set to print automatically from the manager computer. Check the thermal printer for new orders.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

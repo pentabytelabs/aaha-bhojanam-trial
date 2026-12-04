@@ -1,13 +1,12 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { QRCodeSVG } from "qrcode.react";
-import { Eye, Printer } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "../../components/ui/dialog";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Spinner, BillBreakdown } from "../../components/shared";
-import { staffApi, errMsg, newKey, viewPdf, printBill } from "../../lib/api";
+import { staffApi, errMsg, newKey } from "../../lib/api";
 import { inr } from "../../lib/format";
 
 export const upiUri = (payee, bill) =>
@@ -25,6 +24,7 @@ export function UpiQr({ payee, bill, size = 180 }) {
 }
 
 export function GuestBillDialog({ open, onOpenChange, bill, payee }) {
+  const printBill = () => window.print();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[92vh] overflow-y-auto" data-testid="guest-bill-dialog">
@@ -42,9 +42,8 @@ export function GuestBillDialog({ open, onOpenChange, bill, payee }) {
         </ul>
         <BillBreakdown totals={bill} testid="guest-bill-breakdown" />
         {bill.status === "UNPAID" ? <UpiQr payee={payee} bill={bill} /> : <p className="text-center font-semibold text-emerald-800">Paid · thank you!</p>}
-        <div className="no-print grid grid-cols-2 gap-2">
-          <Button type="button" variant="outline" onClick={() => viewPdf(staffApi, `/staff/bills/${bill.id}/pdf`).catch((e) => toast.error(errMsg(e)))} data-testid="guest-bill-view-pdf-button"><Eye className="h-4 w-4 mr-1" /> View PDF</Button>
-          <Button type="button" onClick={() => printBill(staffApi, bill.id).then(({ data }) => toast.success(`Bill sent to ${data.printer}`)).catch((e) => toast.error(errMsg(e)))} data-testid="guest-bill-print-button"><Printer className="h-4 w-4 mr-1" /> Print bill</Button>
+        <div className="no-print flex justify-end">
+          <Button type="button" variant="outline" onClick={printBill} data-testid="waiter-print-bill-button">Print bill</Button>
         </div>
       </DialogContent>
     </Dialog>
